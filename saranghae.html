@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Naz ♥</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background-color: #000000;
+      color: #f472b6;
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .stage {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 12px;
+      width: 100%;
+      max-width: 100vw;
+    }
+
+    .glow-backdrop {
+      position: absolute;
+      width: min(75vw, 440px);
+      height: min(75vw, 440px);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(217, 70, 239, 0.16) 0%, rgba(168, 85, 247, 0.08) 45%, rgba(0, 0, 0, 0) 72%);
+      pointer-events: none;
+      z-index: -1;
+      opacity: 0;
+      transition: opacity 1.8s ease;
+    }
+
+    .glow-backdrop.active {
+      opacity: 1;
+    }
+
+    .art-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .art-wrapper.breathing {
+      animation: softBreath 3.6s ease-in-out infinite;
+    }
+
+    @keyframes softBreath {
+      0%, 100% {
+        filter: drop-shadow(0 0 8px rgba(232, 121, 249, 0.45));
+      }
+      50% {
+        filter: drop-shadow(0 0 16px rgba(244, 114, 182, 0.8));
+      }
+    }
+
+    .art-line {
+      white-space: pre;
+      font-size: min(calc(92vw / 42), calc(76vh / 48), 15px);
+      line-height: 1.08;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      opacity: 0;
+      transform: translateY(10px);
+      filter: blur(2.5px);
+      transition: opacity 0.42s ease-out, transform 0.42s ease-out, filter 0.42s ease-out, text-shadow 0.42s ease-out;
+    }
+
+    .art-line.visible {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+
+    .art-line.flash {
+      filter: brightness(1.45);
+    }
+
+    .footer-area {
+      margin-top: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+
+    .footer-area.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .signature {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: clamp(18px, 3.6vw, 26px);
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      background: linear-gradient(90deg, #c084fc, #e879f9, #f472b6, #c084fc);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shimmerText 4s linear infinite;
+    }
+
+    @keyframes shimmerText {
+      0% { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <main class="stage">
+    <div id="glow-backdrop" class="glow-backdrop"></div>
+    <div id="art-wrapper" class="art-wrapper" role="img" aria-label="Naz ismiyle oluşturulan parmak kalp şekli"></div>
+    <div id="footer-area" class="footer-area">
+      <div class="signature">Saranghae &#9829;</div>
+    </div>
+  </main>
+
+  <script>
+    const ART_LINES = ["               NazNaz               NazNazNazNaz                    ", "            NazNazNazNaz          NazNazNazNazNaz                   ", "           NazNazNazNazNaz      NazNaz      NazNaz                  ", "          NazNaz     NazNaz   NazNaz        NazNaz                  ", "            Naz        NazNazNazNaz         NazNaz                  ", "          NazNaz        NazNazNaz           NazNaz                  ", "            Naz         NazNazNaz           NazNaz                  ", "            Naz           NazNaz          NazNaz                    ", "          NazNaz        NazNaz            NazNaz                    ", "          NazNaz        NazNaz          NazNaz                      ", "            Naz       NazNaz            NazNaz                      ", "            NazNaz   NazNaz           NazNaz                        ", "            NazNaz  NazNaz            NazNaz                        ", "              Naz NazNaz            NazNaz                          ", "              NazNazNaz             NazNaz                          ", "             NazNazNaz            NazNaz                            ", "            NazNazNaz             NazNaz                            ", "              NazNaz              NazNazNaz                         ", "             NazNaz             NazNazNazNaz                        ", "            NazNaz             NazNaz NazNazNaz                     ", "           NazNaz             NazNaz      NazNazNaz                 ", "          NazNaz            NazNaz         NazNazNazNaz             ", "         NazNaz             NazNaz        NazNazNazNazNaz           ", "        NazNaz            NazNaz          NazNaz    NazNaz          ", "      NazNaz              NazNaz          NazNaz    NazNaz          ", "      NazNaz            NazNaz          NazNaz        NazNazNaz     ", "    NazNaz              NazNaz          NazNaz        NazNazNaz     ", "    NazNaz            NazNaz           NazNaz         NazNazNazNaz  ", "    NazNaz            NazNaz          NazNaz        NazNaz  NazNaz  ", "  NazNaz            NazNaz            NazNaz          Naz     NazNaz", "  NazNaz              Naz           NazNaz          NazNaz      Naz ", "  NazNaz                           NazNaz         NazNaz        Naz ", "  Naz                             NazNaz          NazNaz        Naz ", "NazNaz                            NazNaz          NazNaz        Naz ", "NazNaz                                          NazNaz          Naz ", "NazNaz                                         NazNaz         NazNaz", "NazNaz                                        NazNaz          NazNaz", "NazNaz                                        Naz             Naz   ", "  Naz                                                         Naz   ", "  NazNaz                                                    NazNaz  ", "  NazNaz                                                    NazNaz  ", "   NazNaz                                                     Naz   ", "    NazNaz                                                  NazNaz  ", "      NazNaz                                                Naz     ", "        NazNaz                                            NazNaz    ", "        NazNazNaz                                         NazNaz    ", "          NazNazNaz                                       NazNaz    ", "            NazNazNaz                                   NazNaz      "];
+
+    const artWrapper = document.getElementById("art-wrapper");
+    const glowBackdrop = document.getElementById("glow-backdrop");
+    const footerArea = document.getElementById("footer-area");
+
+    let revealTimers = [];
+
+    // Mor (#a855f7) -> Lila-Pembe (#e879f9) -> Canlı Pembe (#ff4fd8) dikey geçiş
+    function getRowColor(rowIndex, totalRows) {
+      const t = 1 - rowIndex / Math.max(1, totalRows - 1); // 0: alt, 1: üst
+      let r, g, b;
+      if (t < 0.5) {
+        const p = t * 2;
+        r = Math.round(168 + (232 - 168) * p);
+        g = Math.round(85 + (121 - 85) * p);
+        b = Math.round(247 + (249 - 247) * p);
+      } else {
+        const p = (t - 0.5) * 2;
+        r = Math.round(232 + (255 - 232) * p);
+        g = Math.round(121 + (79 - 121) * p);
+        b = Math.round(249 + (216 - 249) * p);
+      }
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    function buildArt() {
+      artWrapper.innerHTML = "";
+      const total = ART_LINES.length;
+      ART_LINES.forEach((line, idx) => {
+        const div = document.createElement("div");
+        div.className = "art-line";
+        div.textContent = line;
+        const color = getRowColor(idx, total);
+        div.style.color = color;
+        div.style.textShadow = `0 0 8px ${color}`;
+        artWrapper.appendChild(div);
+      });
+    }
+
+    function clearRevealTimers() {
+      revealTimers.forEach((id) => clearTimeout(id));
+      revealTimers = [];
+    }
+
+    function startRevealAnimation() {
+      clearRevealTimers();
+      artWrapper.classList.remove("breathing");
+      glowBackdrop.classList.remove("active");
+      footerArea.classList.remove("visible");
+
+      const rowEls = Array.from(artWrapper.querySelectorAll(".art-line"));
+      rowEls.forEach((el) => {
+        el.classList.remove("visible", "flash");
+      });
+
+      const total = rowEls.length;
+      const stepMs = 62; // Aşağıdan yukarıya akıcı belirme hızı
+
+      const startTimer = setTimeout(() => {
+        glowBackdrop.classList.add("active");
+      }, 150);
+      revealTimers.push(startTimer);
+
+      for (let step = 0; step < total; step++) {
+        const rowIndex = total - 1 - step; // En alttan en üste
+        const t1 = setTimeout(() => {
+          const el = rowEls[rowIndex];
+          if (!el) return;
+          el.classList.add("visible", "flash");
+          const t2 = setTimeout(() => {
+            el.classList.remove("flash");
+          }, 260);
+          revealTimers.push(t2);
+        }, 180 + step * stepMs);
+        revealTimers.push(t1);
+      }
+
+      const finishDelay = 180 + total * stepMs + 300;
+      const finishTimer = setTimeout(() => {
+        artWrapper.classList.add("breathing");
+        footerArea.classList.add("visible");
+      }, finishDelay);
+      revealTimers.push(finishTimer);
+    }
+
+
+    // Arka planda yukarı süzülen hafif mor-pembe parıltılar
+    const canvas = document.getElementById("bg-canvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let animFrameId = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    function initParticles() {
+      const count = Math.min(36, Math.max(18, Math.floor(window.innerWidth / 35)));
+      const palette = ["#a855f7", "#d946ef", "#e879f9", "#f472b6", "#ff4fd8"];
+      particles = Array.from({ length: count }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.8 + 0.6,
+        vy: -(Math.random() * 0.35 + 0.15),
+        vx: (Math.random() - 0.5) * 0.18,
+        alpha: Math.random() * 0.45 + 0.15,
+        color: palette[Math.floor(Math.random() * palette.length)]
+      }));
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const p of particles) {
+        p.y += p.vy;
+        p.x += p.vx;
+        if (p.y < -10) {
+          p.y = canvas.height + 10;
+          p.x = Math.random() * canvas.width;
+        }
+        if (p.x < -10) p.x = canvas.width + 10;
+        if (p.x > canvas.width + 10) p.x = -10;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.alpha;
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      animFrameId = requestAnimationFrame(animateParticles);
+    }
+
+    window.addEventListener("resize", () => {
+      resizeCanvas();
+      initParticles();
+    });
+
+    buildArt();
+    resizeCanvas();
+    initParticles();
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+    animateParticles();
+    startRevealAnimation();
+  </script>
+</body>
+</html>
